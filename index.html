@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Latihan Matematika: Trigonometri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+        
+        /* Animasi Transisi Soal */
+        .question-animate {
+            animation: slideFade 0.4s ease-out forwards;
+        }
+
+        @keyframes slideFade {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f0f9ff; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 10px; }
+        
+        .sidebar-transition { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Mobile Sidebar Overlay */
+        @media (max-width: 768px) {
+            #sidebar {
+                position: fixed;
+                height: 100vh;
+                z-index: 100;
+                left: 0;
+                transform: translateX(-100%);
+            }
+            #sidebar.active {
+                transform: translateX(0);
+            }
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(7, 89, 133, 0.4);
+                backdrop-filter: blur(2px);
+                z-index: 90;
+            }
+            .sidebar-overlay.active {
+                display: block;
+            }
+        }
+
+        /* Desktop Sidebar Toggle */
+        .sidebar-desktop-hidden {
+            margin-left: -18rem;
+        }
+
+        /* Tombol Navigasi Bulat */
+        .nav-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: 0 4px 10px rgba(14, 165, 233, 0.1);
+            transition: all 0.2s;
+            color: #0ea5e9;
+            border: 1px solid #e0f2fe;
+            z-index: 30;
+        }
+        
+        @media (min-width: 768px) {
+            .nav-arrow { width: 56px; height: 56px; }
+        }
+
+        .nav-arrow:hover:not(:disabled) {
+            background: #f0f9ff;
+            color: #0369a1;
+            transform: scale(1.1);
+        }
+        .nav-arrow:disabled {
+            opacity: 0.15;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-[#F0F9FF] text-slate-900">
+
+    <div id="app" class="min-h-screen flex flex-col overflow-hidden">
+        <!-- Overlay untuk mobile sidebar -->
+        <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <!-- TAMPILAN 1: MENU UTAMA -->
+        <div id="view-start" class="flex-grow flex items-center justify-center p-4 overflow-y-auto">
+            <div class="max-w-xl w-full bg-white rounded-[2.5rem] shadow-2xl p-8 md:p-12 border border-blue-50">
+                <div class="text-center mb-10">
+                    <h1 class="text-2xl md:text-3xl font-extrabold text-sky-800 tracking-tight">Kumpulan Soal Matematika: Trigonometri</h1>
+                    <div class="h-1.5 w-16 bg-sky-200 mx-auto mt-4 rounded-full"></div>
+                </div>
+
+                <div class="bg-sky-50 p-6 md:p-8 rounded-3xl mb-8 border border-sky-100">
+                    <h2 class="font-bold text-sky-700 mb-4 text-[10px] uppercase tracking-[0.2em] flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Instruksi Ujian
+                    </h2>
+                    <ul class="text-sm text-sky-900/70 space-y-3">
+                        <li class="flex items-start gap-2"><span>.</span> 50 Soal Trigonometri pilihan ganda.</li>
+                        <li class="flex items-start gap-2"><span>.</span> Mode waktu: Mundur (50 Menit) atau Stopwatch.</li>
+                        <li class="flex items-start gap-2"><span>.</span> Gunakan tombol panah melayang untuk navigasi.</li>
+                        <li class="flex items-start gap-2"><span>.</span> Navigasi nomor soal bisa disembunyikan lewat icon menu.</li>
+                    </ul>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 mb-10">
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-sky-400 uppercase tracking-widest ml-1">Atur Waktu</label>
+                        <select id="timer-mode" class="w-full p-4 bg-sky-50 border border-sky-100 rounded-2xl focus:ring-2 focus:ring-sky-400 outline-none font-bold text-sky-800 cursor-pointer transition-all">
+                            <option value="countdown">Waktu Mundur (50 Menit)</option>
+                            <option value="stopwatch">Waktu Maju (Tanpa Batas)</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-[10px] font-bold text-sky-400 uppercase tracking-widest ml-1">Urutan Soal</label>
+                        <select id="shuffle-mode" class="w-full p-4 bg-sky-50 border border-sky-100 rounded-2xl focus:ring-2 focus:ring-sky-400 outline-none font-bold text-sky-800 cursor-pointer transition-all">
+                            <option value="false">Sesuai Urutan Materi</option>
+                            <option value="true">Acak Semua Soal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="startQuiz()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-black py-5 rounded-2xl shadow-xl transition-all transform active:scale-95 text-xs uppercase tracking-widest">
+                    MULAI LATIHAN
+                </button>
+            </div>
+        </div>
+
+        <!-- TAMPILAN 2: AREA PENGERJAAN -->
+        <div id="view-quiz" class="hidden flex flex-row h-screen overflow-hidden">
+            <!-- Sidebar -->
+            <aside id="sidebar" class="w-72 bg-white border-r border-sky-50 sidebar-transition flex flex-col shrink-0 shadow-xl">
+                <div class="p-6 md:p-8 border-b border-sky-50 flex justify-between items-center bg-white shrink-0">
+                    <h3 class="font-bold text-sky-800 uppercase text-[10px] tracking-widest">Daftar Soal</h3>
+                    <button onclick="toggleSidebar()" class="md:hidden text-sky-400 p-2"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+                <div class="p-4 grid grid-cols-5 gap-2 overflow-y-auto flex-grow custom-scrollbar bg-white" id="nav-grid"></div>
+            </aside>
+
+            <!-- Main Workspace -->
+            <main class="flex-grow flex flex-col overflow-hidden bg-white relative w-full">
+                <header class="bg-white border-b border-sky-50 px-4 md:px-8 py-4 flex justify-between items-center shrink-0 shadow-sm z-20">
+                    <div class="flex items-center gap-2 md:gap-6">
+                        <button onclick="toggleSidebar()" class="p-2 hover:bg-sky-50 rounded-xl text-slate-500 transition-colors">
+                            <svg class="w-7 h-7 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                        </button>
+                        <h2 class="hidden sm:block text-sm font-bold text-sky-400 uppercase tracking-tighter" id="header-question-num">Soal 1 / 50</h2>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 md:gap-4">
+                        <button onclick="openConfirmModal()" class="flex items-center px-4 md:px-6 py-2 md:py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl font-bold transition-all shadow-md text-[9px] md:text-[10px] uppercase tracking-widest">
+                            Selesaikan
+                        </button>
+                        <div class="bg-sky-900 text-white px-4 md:px-5 py-2 rounded-xl font-mono font-bold text-sm md:text-lg shadow-xl shadow-sky-100">
+                            <span id="timer-display">50:00</span>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="flex-grow relative flex items-center justify-center p-4 md:p-12 overflow-hidden bg-[#F8FAFC]">
+                    <!-- Nav Panah Kiri -->
+                    <div class="absolute left-2 md:left-12 z-10">
+                        <button id="btn-prev" onclick="move(-1)" class="nav-arrow">
+                            <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Kartu Soal -->
+                    <div id="question-card" class="w-full max-w-4xl bg-white rounded-[2rem] md:rounded-[3rem] p-6 md:p-20 shadow-xl shadow-sky-100/30 border border-sky-50 question-animate overflow-y-auto max-h-[85vh] custom-scrollbar">
+                        <div class="text-[9px] md:text-[10px] font-bold text-sky-300 uppercase mb-6 tracking-widest text-center md:text-left">Matematika: Trigonometri</div>
+                        <p id="question-text" class="text-xl md:text-3xl text-sky-900 font-extrabold leading-relaxed mb-10 md:mb-14">...</p>
+                        <div id="options-container" class="space-y-4"></div>
+                    </div>
+
+                    <!-- Nav Panah Kanan -->
+                    <div class="absolute right-2 md:right-12 z-10">
+                        <button id="btn-next" onclick="move(1)" class="nav-arrow">
+                            <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- TAMPILAN 3: HASIL -->
+        <div id="view-result" class="hidden flex-grow overflow-y-auto bg-white p-4 md:p-16">
+            <div class="max-w-4xl mx-auto space-y-10 md:space-y-14 pb-32">
+                <div class="bg-white rounded-[2.5rem] md:rounded-[4rem] shadow-2xl p-8 md:p-16 text-center border border-sky-50 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-3 bg-sky-500"></div>
+                    <h2 class="text-3xl md:text-5xl font-black text-sky-900 mb-2 mt-4 tracking-tight">Hasil Akhir</h2>
+                    <p class="text-sky-300 font-medium text-xs tracking-widest uppercase mb-12">Analisis Performa Latihan</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8 mb-12">
+                        <div class="p-8 bg-sky-50 rounded-[2.5rem] border border-sky-100 shadow-sm">
+                            <div id="res-percent" class="text-4xl md:text-5xl font-black text-sky-800">0%</div>
+                            <div class="text-[9px] font-bold text-sky-400 uppercase mt-2 tracking-widest">Partisipasi</div>
+                        </div>
+                        <div class="p-8 bg-emerald-50 rounded-[2.5rem] border border-emerald-100 shadow-sm">
+                            <div id="res-score" class="text-4xl md:text-5xl font-black text-emerald-600">0/50</div>
+                            <div class="text-[9px] font-bold text-emerald-400 uppercase mt-2 tracking-widest">Skor Benar</div>
+                        </div>
+                        <div class="p-8 bg-blue-50 rounded-[2.5rem] border border-blue-100 shadow-sm">
+                            <div id="res-time" class="text-4xl md:text-5xl font-black text-blue-600">00:00</div>
+                            <div class="text-[9px] font-bold text-blue-400 uppercase mt-2 tracking-widest">Waktu</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row justify-center gap-4">
+                        <button onclick="toggleDiscussion()" class="px-10 py-5 bg-sky-700 text-white rounded-2xl font-bold hover:bg-sky-800 transition-all shadow-xl shadow-sky-100 flex items-center justify-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                            Pembahasan
+                        </button>
+                        <button onclick="downloadPDF()" class="px-10 py-5 bg-sky-50 text-sky-700 rounded-2xl font-bold hover:bg-sky-100 transition-all border border-sky-200 flex items-center justify-center gap-3">
+                            Unduh PDF
+                        </button>
+                        <button onclick="location.reload()" class="px-10 py-5 border-2 border-sky-100 text-sky-400 rounded-2xl font-bold hover:bg-sky-50 transition-all">
+                            Coba Lagi
+                        </button>
+                    </div>
+                </div>
+
+                <div id="discussion-area" class="hidden space-y-6">
+                    <h3 class="text-2xl font-black text-sky-900 pl-6 border-l-4 border-sky-500 tracking-tighter uppercase">Detail Evaluasi Jawaban</h3>
+                    <div id="discussion-list" class="space-y-8"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL KONFIRMASI -->
+        <div id="modal-confirm" class="hidden fixed inset-0 bg-sky-900/40 backdrop-blur-sm z-[200] flex items-center justify-center p-6">
+            <div class="bg-white rounded-[2.5rem] p-10 md:p-14 max-w-sm w-full shadow-2xl">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <h3 class="text-xl md:text-2xl font-black text-sky-900 uppercase">Selesai Ujian?</h3>
+                </div>
+                <div class="flex flex-col md:flex-row gap-3">
+                    <button onclick="closeConfirmModal()" class="flex-1 py-4 bg-slate-50 rounded-2xl font-bold text-slate-400">Batal</button>
+                    <button onclick="finishQuiz()" class="flex-1 py-4 bg-rose-500 text-white rounded-2xl font-bold shadow-lg">Selesai</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const RAW_QUESTIONS = [
+            { q: "Nilai dari sin 30° + cos 60° adalah...", opt: ["0", "1/2", "1", "√3", "1/2√3"], ans: "c", expl: "sin 30° = 1/2 dan cos 60° = 1/2. Maka, 1/2 + 1/2 = 1." },
+            { q: "Jika sin A = 3/5 (A sudut lancip), maka nilai cos A adalah...", opt: ["4/5", "3/4", "5/4", "4/3", "1/5"], ans: "a", expl: "Sisi depan = 3, miring = 5. Sisi samping = √(5²-3²) = 4. Maka cos A = samping/miring = 4/5." },
+            { q: "Nilai dari tan 45° adalah...", opt: ["0", "1/2√2", "1/2√3", "∞", "1"], ans: "e", expl: "tan 45° = sin 45° / cos 45° = 1." },
+            { q: "Bentuk sederhana dari sin x / cos x adalah...", opt: ["cot x", "sec x", "sin² x", "tan x", "csc x"], ans: "d", expl: "Identitas dasar: tan x = sin x / cos x." },
+            { q: "Nilai dari cos 120° adalah...", opt: ["1/2", "-1/2", "1/2√3", "-1/2√3", "1"], ans: "b", expl: "Kuadran II (cos negatif): cos 120° = cos(180-60) = -cos 60° = -1/2." },
+            { q: "Koordinat kutub dari titik P(1, 1) adalah...", opt: ["(√2, 45°)", "(2, 45°)", "(√2, 30°)", "(1, 90°)", "(2, 60°)"], ans: "a", expl: "r = √(1²+1²) = √2. tan θ = 1/1 = 1 -> θ = 45°." },
+            { q: "Nilai sec 60° sama dengan...", opt: ["1/2", "√2", "2/3√3", "2", "1"], ans: "d", expl: "sec 60° = 1 / cos 60° = 1 / (1/2) = 2." },
+            { q: "Dalam segitiga siku-siku ABC, jika sin B = 1/2, maka besar sudut B adalah...", opt: ["30°", "45°", "60°", "90°", "0°"], ans: "a", expl: "Sudut yang nilai sinusnya 1/2 adalah 30°." },
+            { q: "Nilai sin 240° adalah...", opt: ["1/2√3", "-1/2√3", "1/2", "-1/2", "-1/2√2"], ans: "b", expl: "Kuadran III (sin negatif): sin 240° = sin(180+60) = -sin 60° = -1/2√3." },
+            { q: "Jika tan α = 1, maka sin α . cos α adalah...", opt: ["1", "1/2", "1/4", "1/2√2", "2"], ans: "b", expl: "α = 45°. sin 45° . cos 45° = (1/2√2) . (1/2√2) = 2/4 = 1/2." },
+            { q: "Identitas sin² θ + cos² θ bernilai...", opt: ["0", "tan² θ", "1", "2", "sec² θ"], ans: "c", expl: "Identitas Pythagoras dasar trigonometri." },
+            { q: "Nilai dari cos 315° adalah...", opt: ["1/2√2", "-1/2√2", "1/2√3", "-1/2√3", "0"], ans: "a", expl: "Kuadran IV (cos positif): cos 315° = cos(360-45) = cos 45° = 1/2√2." },
+            { q: "Pada segitiga ABC, jika a=4, b=3 dan sudut C=30°, luasnya adalah...", opt: ["12", "6", "3", "3√3", "4"], ans: "c", expl: "Luas = 1/2 . a . b . sin C = 1/2 . 4 . 3 . sin 30° = 3." },
+            { q: "Nilai dari csc 30° adalah...", opt: ["1", "1/2", "2", "√2", "2/3√3"], ans: "c", expl: "csc 30° = 1 / sin 30° = 1 / (1/2) = 2." },
+            { q: "Jika sin x = cos x, maka nilai x (0 < x < 90°) adalah...", opt: ["30°", "45°", "60°", "75°", "15°"], ans: "b", expl: "sin x = cos x terjadi saat tan x = 1, yaitu x = 45°." },
+            { q: "Nilai dari tan 300° adalah...", opt: ["√3", "-√3", "1/3√3", "-1/3√3", "1"], ans: "b", expl: "Kuadran IV (tan negatif): tan 300° = tan(360-60) = -tan 60° = -√3." },
+            { q: "Periode dari fungsi y = sin 2x adalah...", opt: ["90°", "180°", "360°", "720°", "540°"], ans: "b", expl: "Periode = 360° / k = 360° / 2 = 180°." },
+            { q: "Aturan Sinus pada segitiga ABC adalah...", opt: ["a.sin A = b.sin B", "a/sin A = b/sin B", "a² = b² + c²", "sin A = de/mi", "tan A = sin/cos"], ans: "b", expl: "Definisi perbandingan sisi dengan sinus sudut di depannya." },
+            { q: "Nilai cos 0° + sin 90° adalah...", opt: ["0", "1", "2", "-1", "∞"], ans: "c", expl: "cos 0° = 1, sin 90° = 1. Maka 1 + 1 = 2." },
+            { q: "Jika cos θ = 0, maka θ bisa bernilai...", opt: ["0°", "45°", "90°", "180°", "360°"], ans: "c", expl: "Kosinus bernilai nol pada sudut 90° dan 270°." },
+            { q: "Nilai dari sin 15° adalah...", opt: ["1/4(√6-√2)", "1/4(√6+√2)", "1/2(√3-1)", "1/2(√2-1)", "1"], ans: "a", expl: "sin(45-30) = sin 45 cos 30 - cos 45 sin 30 = 1/4√6 - 1/4√2." },
+            { q: "sin(180° - α) sama dengan...", opt: ["-sin α", "cos α", "-cos α", "sin α", "tan α"], ans: "d", expl: "Relasi kuadran II, nilai sinus tetap positif." },
+            { q: "Diketahui tan A = 3/4. Nilai sin A jika A di kuadran III adalah...", opt: ["3/5", "-3/5", "4/5", "-4/5", "-3/4"], ans: "b", expl: "Kuadran III (sin negatif). depan=3, samping=4, miring=5. sin A = -3/5." },
+            { q: "Nilai cos 45° . sin 45° adalah...", opt: ["1", "1/2", "1/2√2", "1/4", "0"], ans: "b", expl: "1/2√2 . 1/2√2 = 2/4 = 1/2." },
+            { q: "Persamaan cos x = 1/2√3 untuk 0 < x < 90° dipenuhi oleh...", opt: ["30°", "45°", "60°", "90°", "15°"], ans: "a", expl: "cos 30° = 1/2√3." },
+            { q: "Nilai dari sin 360° adalah...", opt: ["1", "-1", "0", "1/2", "∞"], ans: "c", expl: "Satu putaran penuh kembali ke titik asal sinus (0)." },
+            { q: "Jika x = 30°, maka nilai sin² x adalah...", opt: ["1/2", "1/4", "3/4", "1", "0"], ans: "b", expl: "(sin 30°)² = (1/2)² = 1/4." },
+            { q: "cos(90° + α) identik dengan...", opt: ["sin α", "-sin α", "cos α", "-cos α", "tan α"], ans: "b", expl: "Relasi kuadran II: cos berubah menjadi sin dan bernilai negatif." },
+            { q: "Nilai tan 225° adalah...", opt: ["1", "-1", "√3", "-√3", "0"], ans: "a", expl: "Kuadran III (tan positif): tan(180+45) = tan 45 = 1." },
+            { q: "Amplitudo dari grafik y = 3 cos x adalah...", opt: ["1", "2", "3", "6", "0"], ans: "c", expl: "Amplitudo adalah nilai koefisien fungsi (mutlak)." },
+            { q: "Nilai dari sin 120° adalah...", opt: ["1/2", "1/2√2", "1/2√3", "-1/2√3", "1"], ans: "c", expl: "Kuadran II (sin positif): sin(180-60) = sin 60° = 1/2√3." },
+            { q: "Himpunan penyelesaian sin x = 1 untuk 0 ≤ x ≤ 360° adalah...", opt: ["{0°}", "{90°}", "{180°}", "{270°}", "{90°, 270°}"], ans: "b", expl: "Sinus bernilai 1 hanya pada sudut 90°." },
+            { q: "Pada segitiga siku-siku, tan θ = 5/12. Sisi miringnya adalah...", opt: ["13", "14", "15", "17", "10"], ans: "a", expl: "√(5² + 12²) = √169 = 13." },
+            { q: "Nilai sin(-30°) adalah...", opt: ["1/2", "-1/2", "1/2√3", "-1/2√3", "0"], ans: "b", expl: "sin(-α) = -sin α = -1/2." },
+            { q: "cot 45° bernilai...", opt: ["0", "1", "∞", "1/2", "√2"], ans: "b", expl: "cot 45° = 1 / tan 45° = 1." },
+            { q: "Nilai dari 2 sin 15° cos 15° adalah...", opt: ["sin 30°", "cos 30°", "sin 15°", "1", "1/2"], ans: "a", expl: "Rumus sin 2α = 2 sin α cos α. Jadi sin 30°." },
+            { q: "Dalam segitiga ABC, a=5, c=6 dan cos B = 1/5. Panjang sisi b adalah...", opt: ["√21", "√49", "7", "√50", "5"], ans: "c", expl: "b² = 5²+6² - 2(5)(6)(1/5) = 25+36-12 = 49. b = 7." },
+            { q: "Nilai dari tan 135° adalah...", opt: ["1", "-1", "0", "√3", "-√3"], ans: "b", expl: "tan(180-45) = -tan 45° = -1." },
+            { q: "sec² x - tan² x = ...", opt: ["0", "1", "-1", "sin² x", "cos² x"], ans: "b", expl: "Identitas Pythagoras: 1 + tan² x = sec² x." },
+            { q: "Nilai dari cos 270° adalah...", opt: ["0", "1", "-1", "1/2", "-1/2"], ans: "a", expl: "Kosinus di titik 270° (sumbu y negatif) adalah 0." },
+            { q: "sin 300° senilai dengan...", opt: ["sin 60°", "cos 30°", "-sin 60°", "-cos 60°", "sin 30°"], ans: "c", expl: "Kuadran IV: sin(360-60) = -sin 60°." },
+            { q: "Jika sin A = 1/2√2, maka sudut A adalah...", opt: ["30°", "45°", "60°", "90°", "0°"], ans: "b", expl: "Sudut istimewa sinus 1/2√2 adalah 45°." },
+            { q: "Nilai tan 60° - tan 30° adalah...", opt: ["2/3√3", "√3", "1/3√3", "0", "1"], ans: "a", expl: "√3 - 1/3√3 = 2/3√3." },
+            { q: "Fungsi y = cos x mencapai nilai minimum pada x = ...", opt: ["0°", "90°", "180°", "270°", "360°"], ans: "c", expl: "Nilai minimum cosinus adalah -1, terjadi pada 180°." },
+            { q: "Nilai sin 180° + cos 180° adalah...", opt: ["1", "0", "-1", "2", "-2"], ans: "c", expl: "0 + (-1) = -1." },
+            { q: "/sin x disebut juga sebagai...", opt: ["sec x", "csc x", "cot x", "tan x", "cos x"], ans: "b", expl: "Definisi cosecan (csc) adalah 1/sin." },
+            { q: "Sudut 270° dalam radian adalah...", opt: ["π", "3/2π", "2π", "1/2π", "3/4π"], ans: "b", expl: "270/180 * π = 3/2π." },
+            { q: "Nilai dari cos 30° + sin 60° adalah...", opt: ["√3", "1/2√3", "1", "1/2", "0"], ans: "a", expl: "1/2√3 + 1/2√3 = √3." },
+            { q: "Jika tan x = √3, maka x adalah...", opt: ["30°", "45°", "60°", "90°", "120°"], ans: "c", expl: "Sudut tan √3 adalah 60°." },
+            { q: "Nilai dari sin 0° adalah...", opt: ["1", "0", "-1", "∞", "1/2"], ans: "b", expl: "Nilai sinus di titik awal adalah 0." }
+        ];
+
+        let quizData = [];
+        let currentIdx = 0;
+        let responses = {};
+        let timerId;
+        let timerType = 'countdown';
+        let timeCount = 50 * 60;
+        let isQuizActive = false;
+
+        function startQuiz() {
+            const shuffle = document.getElementById('shuffle-mode').value === 'true';
+            timerType = document.getElementById('timer-mode').value;
+            quizData = shuffle ? [...RAW_QUESTIONS].sort(() => Math.random() - 0.5) : [...RAW_QUESTIONS];
+            
+            const grid = document.getElementById('nav-grid');
+            grid.innerHTML = '';
+            quizData.forEach((_, i) => {
+                const b = document.createElement('button');
+                b.id = `nav-item-${i}`;
+                b.innerText = i + 1;
+                b.className = "aspect-square rounded-xl border border-sky-100 text-sky-400 font-bold flex items-center justify-center text-[10px] md:text-xs hover:bg-sky-50 transition-all";
+                b.onclick = () => jumpTo(i);
+                grid.appendChild(b);
+            });
+
+            document.getElementById('view-start').classList.add('hidden');
+            document.getElementById('view-quiz').classList.remove('hidden');
+            isQuizActive = true;
+            initTimer();
+            renderQuestion(true); // Trigger animation on first load
+        }
+
+        function initTimer() {
+            clearInterval(timerId);
+            timeCount = timerType === 'countdown' ? 50 * 60 : 0;
+            timerId = setInterval(() => {
+                timerType === 'countdown' ? timeCount-- : timeCount++;
+                if(timeCount <= 0 && timerType === 'countdown') finishQuiz();
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeCount / 60).toString().padStart(2, '0');
+            const s = (timeCount % 60).toString().padStart(2, '0');
+            const el = document.getElementById('timer-display');
+            if(el) el.innerText = `${m}:${s}`;
+        }
+
+        function renderQuestion(triggerAnimation = false) {
+            const item = quizData[currentIdx];
+            const card = document.getElementById('question-card');
+            
+            if(triggerAnimation) {
+                card.classList.remove('question-animate');
+                void card.offsetWidth; 
+                card.classList.add('question-animate');
+            }
+
+            document.getElementById('header-question-num').innerText = `Soal ${currentIdx + 1} / 50`;
+            document.getElementById('question-text').innerText = item.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D', 'E'];
+            
+            item.opt.forEach((o, i) => {
+                const isSelected = responses[currentIdx] === i;
+                const b = document.createElement('button');
+                b.className = `w-full text-left p-4 md:p-6 rounded-[1.25rem] border-2 transition-all flex items-center gap-4 md:gap-5 ${isSelected ? 'border-sky-600 bg-sky-50 shadow-md scale-[1.01]' : 'border-sky-50 hover:border-sky-200'}`;
+                b.onclick = () => { selectOption(i); };
+                b.innerHTML = `
+                    <div class="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 flex shrink-0 items-center justify-center font-bold text-[10px] md:text-sm ${isSelected ? 'bg-sky-600 border-sky-600 text-white' : 'border-sky-200 text-sky-400'}">
+                        ${labels[i]}
+                    </div>
+                    <span class="font-medium text-xs md:text-base ${isSelected ? 'text-sky-900' : 'text-sky-600'}">${labels[i]}. ${o}</span>
+                `;
+                container.appendChild(b);
+            });
+
+            updateNavUI();
+            document.getElementById('btn-prev').disabled = currentIdx === 0;
+            document.getElementById('btn-next').disabled = currentIdx === 49;
+        }
+
+        function selectOption(idx) {
+            responses[currentIdx] = idx;
+            renderQuestion(false); // No animation when just selecting
+        }
+
+        function move(dir) {
+            if (dir === 1 && currentIdx === 49) return;
+            if (dir === -1 && currentIdx === 0) return;
+            currentIdx += dir;
+            renderQuestion(true); // Trigger animation on move
+        }
+
+        function jumpTo(idx) {
+            currentIdx = idx;
+            renderQuestion(true); // Trigger animation on jump
+            if(window.innerWidth < 768) toggleSidebar();
+        }
+
+        function updateNavUI() {
+            quizData.forEach((_, i) => {
+                const btn = document.getElementById(`nav-item-${i}`);
+                if(!btn) return;
+                const isAnswered = responses[i] !== undefined;
+                const isCurrent = i === currentIdx;
+                
+                if(isCurrent) {
+                    btn.className = "aspect-square rounded-lg border-2 border-sky-600 bg-sky-600 text-white font-bold flex items-center justify-center text-xs scale-110 z-10 shadow-lg transition-all";
+                } else if(isAnswered) {
+                    btn.className = "aspect-square rounded-xl border border-emerald-400 bg-emerald-50 text-emerald-600 font-bold flex items-center justify-center text-xs transition-all";
+                } else {
+                    btn.className = "aspect-square rounded-lg border border-sky-50 text-sky-300 font-bold flex items-center justify-center text-xs transition-all";
+                }
+            });
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (window.innerWidth < 768) {
+                sidebar.classList.toggle('active');
+                overlay.classList.toggle('active');
+            } else {
+                sidebar.classList.toggle('sidebar-desktop-hidden');
+            }
+        }
+
+        function openConfirmModal() { document.getElementById('modal-confirm').classList.remove('hidden'); }
+        function closeConfirmModal() { document.getElementById('modal-confirm').classList.add('hidden'); }
+
+        function finishQuiz() {
+            clearInterval(timerId);
+            closeConfirmModal();
+            document.getElementById('view-quiz').classList.add('hidden');
+            document.getElementById('view-result').classList.remove('hidden');
+            showResults();
+        }
+
+        function showResults() {
+            let correct = 0;
+            const labels = ['a', 'b', 'c', 'd', 'e'];
+            quizData.forEach((item, i) => {
+                if(responses[i] !== undefined && labels[responses[i]] === item.ans) correct++;
+            });
+            const answeredCount = Object.keys(responses).length;
+            document.getElementById('res-percent').innerText = `${Math.round((answeredCount / 50) * 100)}%`;
+            document.getElementById('res-score').innerText = `${correct} / 50`;
+            const timeUsed = timerType === 'countdown' ? (50 * 60 - timeCount) : timeCount;
+            const m = Math.floor(timeUsed / 60).toString().padStart(2, '0');
+            const s = (timeUsed % 60).toString().padStart(2, '0');
+            document.getElementById('res-time').innerText = `${m}:${s}`;
+        }
+
+        function toggleDiscussion() {
+            const sec = document.getElementById('discussion-area');
+            const list = document.getElementById('discussion-list');
+            sec.classList.toggle('hidden');
+            if(!sec.classList.contains('hidden')) {
+                list.innerHTML = '';
+                const labels = ['A', 'B', 'C', 'D', 'E'];
+                const ansKeys = ['a', 'b', 'c', 'd', 'e'];
+                quizData.forEach((item, i) => {
+                    const ansIdx = responses[i];
+                    const isCorrect = ansIdx !== undefined && ansKeys[ansIdx] === item.ans;
+                    const card = document.createElement('div');
+                    card.className = "bg-white p-6 md:p-10 rounded-[2.5rem] border border-sky-100 shadow-sm text-left animate-fade";
+                    card.innerHTML = `
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-[9px] font-bold text-sky-400 uppercase tracking-widest">Evaluasi Soal #${i+1}</span>
+                            <span class="px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-tighter ${isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                ${ansIdx === undefined ? 'Terlewat' : (isCorrect ? 'Tepat' : 'Kurang Tepat')}
+                            </span>
+                        </div>
+                        <p class="font-extrabold text-sky-900 mb-8 text-base md:text-xl uppercase tracking-wide">${item.q}</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="p-4 md:p-6 bg-sky-50/50 rounded-2xl border border-sky-100">
+                                <p class="text-[9px] font-bold text-sky-400 mb-2 uppercase tracking-widest">Jawaban Anda</p>
+                                <p class="${isCorrect ? 'text-emerald-600' : 'text-rose-600'} font-black text-xs md:text-sm">${ansIdx !== undefined ? labels[ansIdx] + '. ' + item.opt[ansIdx] : 'Tidak Dijawab'}</p>
+                            </div>
+                            <div class="p-4 md:p-6 bg-sky-900 rounded-2xl">
+                                <p class="text-[9px] font-bold text-sky-500 mb-2 uppercase tracking-widest">Kunci Jawaban</p>
+                                <p class="text-white font-black text-xs md:text-sm">${item.ans.toUpperCase()}. ${item.opt[ansKeys.indexOf(item.ans)]}</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 p-5 bg-sky-50/30 rounded-2xl text-[11px] md:text-sm border-l-4 border-sky-700">
+                            <p class="text-sky-800/70 italic leading-relaxed"><b class="text-sky-900 not-italic uppercase tracking-widest mr-2 text-[10px]">Pembahasan:</b> ${item.expl}</p>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+                sec.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        async function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18); doc.text("Latihan Trigonometri", 105, 20, { align: 'center' });
+            const data = quizData.map((item, i) => [i+1, item.q, item.ans.toUpperCase(), item.expl]);
+            doc.autoTable({ startY: 30, head: [['No', 'Pertanyaan', 'Kunci', 'Penjelasan']], body: data, styles: { fontSize: 8 }, headStyles: { fillColor: [3, 105, 161] } });
+            doc.save("Latihan_Trigonometri.pdf");
+        }
+    </script>
+</body>
+</html>
+
